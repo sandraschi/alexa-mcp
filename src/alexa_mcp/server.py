@@ -778,7 +778,7 @@ def main() -> None:
     if os.getenv("MCP_TRANSPORT") == "http" or "--http" in sys.argv:
         port = int(os.getenv("MCP_PORT", "10801"))
         logger.info(f"Starting Alexa MCP Web Bridge on port {port}...")
-        uvicorn.run(web_app, host="0.0.0.0", port=port)
+        uvicorn.run(web_app, host="127.0.0.1", port=port)
     else:
         # Standard MCP run (Protocol only)
         run_server(app, server_name="alexa-mcp")
