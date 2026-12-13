@@ -23,8 +23,8 @@ class TestGetModel:
     def test_model_loaded_with_correct_params(self, monkeypatch) -> None:
         import alexa_mcp.stt as stt_module
 
-        # Reset singleton
-        monkeypatch.setattr(stt_module, "_model", None)
+        # Reset the per-size model cache
+        monkeypatch.setattr(stt_module, "_models", {})
 
         # Use a fresh mock so call history is isolated
         fresh_wm = MagicMock(return_value=MagicMock())

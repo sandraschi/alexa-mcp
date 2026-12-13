@@ -200,7 +200,7 @@ async def docs_help() -> str:
 
 
 @app.tool(annotations=_ACTS)
-async def speak_command(text: str, voice: str | None = None) -> str:
+async def speak_command(text: str, voice: str | None = None, locale: str | None = None) -> str:
     r"""Synthesize and speak the given text via the default speaker.
 
     Use this to issue commands to Alexa (e.g., \"Alexa, what time is it?\").
@@ -214,7 +214,8 @@ async def speak_command(text: str, voice: str | None = None) -> str:
     """
     try:
         output_file = "temp_command.wav"
-        await speak_text(text, voice=voice, output_file=output_file)
+        loc = alexa_locale(locale) if locale else None
+        await speak_text(text, voice=tts_voice(voice, loc), output_file=output_file)
         return f"✅ Successfully synthesized and spoke: `{text}`"
     except Exception as e:
         logger.error(f"Error speaking command: {e}")
@@ -222,7 +223,7 @@ async def speak_command(text: str, voice: str | None = None) -> str:
 
 
 @app.tool(annotations=_READONLY)
-async def listen_for_response(duration: int = 10, until_quiet: bool = True) -> str:
+async def listen_for_response(duration: int = 10, until_quiet: bool = True, locale: str | None = None) -> str:
     """Listen to the microphone for a period and transcribe the audio.
 
     Use this to capture Alexa's response.
@@ -236,6 +237,7 @@ async def listen_for_response(duration: int = 10, until_quiet: bool = True) -> s
     listen_for_response(duration=10)
     """
     try:
+        loc = alexa_locale(locale) if locale else None
         if until_quiet:
             logger.info(f"Listening until quiet (at most {duration} s)...")
             audio_data, _det = await record_until_quiet(float(duration))
@@ -243,7 +245,7 @@ async def listen_for_response(duration: int = 10, until_quiet: bool = True) -> s
             logger.info(f"Listening for {duration} seconds...")
             audio_data = await record_audio(duration=float(duration))
         logger.info("Transcribing audio...")
-        text = transcribe_audio(audio_data)
+        text = transcribe_audio(audio_data, locale=loc)
         return text if text else "[No speech detected]"
     except Exception as e:
         logger.error(f"Error listening: {e}")
@@ -251,7 +253,13 @@ async def listen_for_response(duration: int = 10, until_quiet: bool = True) -> s
 
 
 @app.tool(annotations=_ACTS)
-async def interact(command: str, wait_for_response: bool = True, timeout: int = 10, voice: str | None = None) -> str:
+async def interact(
+    command: str,
+    wait_for_response: bool = True,
+    timeout: int = 10,
+    voice: str | None = None,
+    locale: str | None = None,
+) -> str:
     r"""Run the full acoustic interaction loop.
 
     1. Prepend \"Alexa\" wake word if missing.
@@ -266,7 +274,14 @@ async def interact(command: str, wait_for_response: bool = True, timeout: int = 
     ## Examples
     interact("what time is it?")
     interact("turn on the lights", wait_for_response=False)
+    interact("今何時？", locale="ja-JP")  # Alexa switched to Japanese: Japanese voice and transcription
     """
+    # Alexa+ can be switched between languages: a per-call locale picks the voice and whisper's language
+    try:
+        loc = alexa_locale(locale) if locale else None
+    except ValueError as e:
+        return f"❌ {e}"
+
     # Prepend Alexa if missing, to ensure she wakes up
     clean_command = command.strip()
     if not clean_command.lower().startswith("alexa"):
@@ -283,7 +298,7 @@ async def interact(command: str, wait_for_response: bool = True, timeout: int = 
         ask_archive = str(session_dir / "ask.mp3")
 
     try:
-        await speak_text(full_command, voice=voice, archive_mp3_path=ask_archive)
+        await speak_text(full_command, voice=tts_voice(voice, loc), archive_mp3_path=ask_archive)
     except Exception as e:
         logger.error(f"Error speaking command: {e}")
         return f"❌ Error speaking command: **{e}**"
@@ -312,12 +327,12 @@ async def interact(command: str, wait_for_response: bool = True, timeout: int = 
         audio_data, det = await record_until_quiet(float(timeout))
         heard = (
             f"{det.speech_s:.1f} s of speech, ended on {det.ended or 'the timeout'}"
-            f" ({alexa_locale()}, voice {tts_voice(voice)})"
+            f" ({alexa_locale(loc)}, voice {tts_voice(voice, loc)})"
         )
         if session_dir is not None:
             save_listen_wav(session_dir, audio_data)
         logger.info("Transcribing audio...")
-        transcription = transcribe_audio(audio_data) or "[No speech detected]"
+        transcription = transcribe_audio(audio_data, locale=loc) or "[No speech detected]"
     except Exception as e:
         logger.error(f"Error listening: {e}")
         transcription = f"❌ Error listening: {e!s}"
@@ -337,6 +352,7 @@ async def interact(command: str, wait_for_response: bool = True, timeout: int = 
                 "wait_for_response": True,
                 "timeout_s": timeout,
                 "heard": heard,
+                "locale": alexa_locale(loc),
                 "files": {
                     "ask": "ask.mp3" if ask_archive else None,
                     "listen": "listen.wav",

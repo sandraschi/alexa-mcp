@@ -151,7 +151,16 @@ def mock_audio(mocker: MockerFixture) -> dict[str, Any]:
     """Mock the audio I/O layer as used in server.py."""
     mock_record = mocker.patch("alexa_mcp.server.record_audio", new_callable=AsyncMock)
     mock_record.return_value = np.zeros(16000, dtype=np.float32)
-    return {"record": mock_record}
+    # interact and listen_for_response record until Alexa goes quiet: pretend 1.5 s of speech
+    from alexa_mcp.audio import EndOfSpeech
+
+    detector = EndOfSpeech()
+    detector.heard = True
+    detector.speech_s = 1.5
+    detector.ended = "quiet"
+    mock_quiet = mocker.patch("alexa_mcp.server.record_until_quiet", new_callable=AsyncMock)
+    mock_quiet.return_value = (np.zeros(16000, dtype=np.float32), detector)
+    return {"record": mock_record, "record_until_quiet": mock_quiet}
 
 
 @pytest.fixture

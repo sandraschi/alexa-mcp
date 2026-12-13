@@ -8,6 +8,7 @@ All notable changes to **alexa-mcp** are documented here. The format is loosely 
 
 - **Alexa's language**: `ALEXA_LOCALE` (e.g. `de-AT` for a German Alexa+) picks the edge-tts voice and the whisper language together; `ALEXA_TTS_VOICE`, `ALEXA_STT_LANGUAGE`, `ALEXA_WHISPER_MODEL`, `ALEXA_AUDIO_DEVICE` override single parts. `speak_command` and `interact` take an optional `voice`.
 - **Alexa+ add-on** (`alexa-mcp-addon`, port 10929): a separate MCP server Alexa+ can call, following Amazon's Alexa+ for Builders rules (Streamable HTTP, OAuth 2.1 with PKCE S256 and a pre-registered client, no Dynamic Client Registration, bare 401). Owner password page before linking, tokens survive restarts, read-only tools `fleet_status` and `recent_alexa_sessions`. Needs Amazon's preview and Sandra's settings before Alexa can use it; see `docs/ALEXA_PLUS_PLAN.md`.
+- **Per-call language**: Alexa+ can be switched between languages, so `speak_command`, `listen_for_response` and `interact` take `locale` (`ja-JP`, `ja`, `de_at` ...) that wins over the standing settings for that call; unknown languages are refused before anything is spoken. Whisper defaults to `base` for English and `small` for other languages (one cached model per size); `turn.json` records the locale.
 - **Listening stops when Alexa goes quiet** (`EndOfSpeech`, `record_until_quiet`); `interact` reports how much speech it heard and how listening ended; `listen_for_response(until_quiet=False)` keeps the fixed duration.
 
 ### Security

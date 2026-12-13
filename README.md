@@ -33,7 +33,8 @@ Transform your AI into a physical presence. The **Alexa Acoustic Bridge** allows
 
 Set `ALEXA_LOCALE` to your Alexa's language (for a German Alexa+ in Austria: `ALEXA_LOCALE=de-AT`); it picks the
 voice that speaks to Alexa and the language whisper listens for. `ALEXA_TTS_VOICE`, `ALEXA_STT_LANGUAGE`,
-`ALEXA_WHISPER_MODEL` and `ALEXA_AUDIO_DEVICE` fine-tune one side each. Listening stops once Alexa has gone quiet.
+`ALEXA_WHISPER_MODEL` and `ALEXA_AUDIO_DEVICE` fine-tune one side each. Alexa+ can switch languages, so the tools also take a per-call `locale`
+(e.g. `interact("今何時？", locale="ja-JP")`). Listening stops once Alexa has gone quiet.
 
 The web dashboard has no built-in password: set `ALEXA_WEB_USER` and `ALEXA_WEB_PASS`, otherwise its API answers 503.
 All settings are listed in `.env.example`. `alexa-mcp-addon` is the other direction: a small MCP server that
