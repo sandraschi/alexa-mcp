@@ -10,7 +10,7 @@ from alexa_mcp.server import web_app
 
 
 def _auth_header() -> str:
-    return b64encode(b"sandra:vienna2026").decode("ascii")
+    return b64encode(b"joe.mocky:mock-pass-1").decode("ascii")
 
 
 @pytest.fixture(autouse=True)

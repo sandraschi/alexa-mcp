@@ -61,3 +61,7 @@ mcpb/src/
 
 # editor and agent backup files
 *.bak_*
+
+# local scratch output (assess runs, ad-hoc pytest dumps)
+test_output.txt
+.assess-fix-timestamp

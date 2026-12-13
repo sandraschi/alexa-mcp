@@ -46,6 +46,13 @@ _pydub_module.AudioSegment = _audio_segment
 sys.modules.setdefault("pydub", _pydub_module)
 
 
+@pytest.fixture(autouse=True)
+def web_login(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Mock web login: the server has no built-in credentials, so every test sets one."""
+    monkeypatch.setenv("ALEXA_WEB_USER", "joe.mocky")
+    monkeypatch.setenv("ALEXA_WEB_PASS", "mock-pass-1")
+
+
 @pytest.fixture()
 def mock_sounddevice() -> MagicMock:
     return sys.modules["sounddevice"]
@@ -119,7 +126,7 @@ def web_client() -> Any:
 
     from alexa_mcp.server import web_app
 
-    credentials = b64encode(b"sandra:vienna2026").decode()
+    credentials = b64encode(b"joe.mocky:mock-pass-1").decode()
     client = TestClient(web_app, raise_server_exceptions=False)
     client.headers.update({"Authorization": f"Basic {credentials}"})
     return client

@@ -6,6 +6,20 @@ All notable changes to **alexa-mcp** are documented here. The format is loosely 
 
 ### Added
 
+- **Alexa's language**: `ALEXA_LOCALE` (e.g. `de-AT` for a German Alexa+) picks the edge-tts voice and the whisper language together; `ALEXA_TTS_VOICE`, `ALEXA_STT_LANGUAGE`, `ALEXA_WHISPER_MODEL`, `ALEXA_AUDIO_DEVICE` override single parts. `speak_command` and `interact` take an optional `voice`.
+- **Listening stops when Alexa goes quiet** (`EndOfSpeech`, `record_until_quiet`); `interact` reports how much speech it heard and how listening ended; `listen_for_response(until_quiet=False)` keeps the fixed duration.
+
+### Security
+
+- **No built-in web login**: `auth.py` no longer falls back to a default user and password. Until `ALEXA_WEB_USER` and `ALEXA_WEB_PASS` are set, protected routes answer 503. Treat the old default password as public and do not reuse it.
+
+### Fixed
+
+- MCP tool annotations use the spec keys (`readOnlyHint`, `destructiveHint`, `openWorldHint`); speaking to Alexa is marked as acting in the world.
+- `.env.example` lists only settings the code reads (port is `MCP_PORT`); `test_output.txt` and `.assess-fix-timestamp` are no longer tracked; duplicate ruff ignore entries removed.
+
+### Added (earlier)
+
 - **Session archive**: each `interact` turn can persist `ask.mp3`, `listen.wav`, and `turn.json` under `~/.alexa-mcp/sessions/<id>/` (env `ALEXA_SESSION_ARCHIVE`, default on). MCP tool `session_archive` (list/get/delete/export_depot/send_reaper) plus REST `/api/sessions*`. Keepers export to depot-mcp; optional InsertMedia via reaper-mcp (`ALEXA_DEPOT_URL`, `ALEXA_REAPER_URL`).
 - **Live output level meter**: `playback_meter` computes real RMS/peak/FFT bars from PCM sent to PortAudio during chime/TTS; optional Windows Stereo Mix loopback via `GET/POST/DELETE /api/audio/level*`. Audio lab UI polls live levels (no fake animation).
 

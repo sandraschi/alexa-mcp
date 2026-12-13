@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastmcp import Context, FastMCP
 
 from .activity_log import install_log_handler, log_activity, query_logs
-from .audio import record_audio
+from .audio import record_audio, record_until_quiet
 from .auth import authenticate
 from .logs_api import router as logs_router
 from .prefab_tools import register_prefab_tools
@@ -48,6 +48,7 @@ from .session_archive import (
 from .sessions_api import router as sessions_router
 from .stt import transcribe_audio
 from .tts import speak_text
+from .voice_locale import alexa_locale, tts_voice
 from .web import LaunchRequest, setup_webapp
 
 # Configure logging (fleet ActivityLogHandler → /api/logs kind=server)
@@ -115,6 +116,7 @@ def _alexa_report(
     success: bool = True,
     *,
     session_id: str | None = None,
+    heard: str | None = None,
 ) -> str:
     """Universal formatter for Alexa interactions (Mud-to-Gold standard)."""
     status_emoji = "✅" if success else "❌"
@@ -123,6 +125,8 @@ def _alexa_report(
         f"- **Command**: `{command}`",
         f"- **Response**: {f'_{response}_' if response else '*[No response detected]*'}",
     ]
+    if heard:
+        lines.append(f"- **Heard**: {heard}")
     if session_id:
         lines.append(f"- **Session**: `{session_id}`")
     lines.extend(
@@ -143,7 +147,9 @@ def alexa_interaction_prompt(command: str) -> str:
     return f"Issue the following command to Alexa via the acoustic bridge: '{command}'. Wait for her response."
 
 
-_READONLY = {"readonly": True}
+# MCP tool annotations (spec keys). Speaking to Alexa acts in the real world: lights, music, timers.
+_READONLY = {"readOnlyHint": True}
+_ACTS = {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": True}
 
 
 @app.tool(annotations=_READONLY)
@@ -193,8 +199,8 @@ async def docs_help() -> str:
     return "\n".join(lines)
 
 
-@app.tool(annotations=_READONLY)
-async def speak_command(text: str) -> str:
+@app.tool(annotations=_ACTS)
+async def speak_command(text: str, voice: str | None = None) -> str:
     r"""Synthesize and speak the given text via the default speaker.
 
     Use this to issue commands to Alexa (e.g., \"Alexa, what time is it?\").
@@ -208,7 +214,7 @@ async def speak_command(text: str) -> str:
     """
     try:
         output_file = "temp_command.wav"
-        await speak_text(text, output_file=output_file)
+        await speak_text(text, voice=voice, output_file=output_file)
         return f"✅ Successfully synthesized and spoke: `{text}`"
     except Exception as e:
         logger.error(f"Error speaking command: {e}")
@@ -216,7 +222,7 @@ async def speak_command(text: str) -> str:
 
 
 @app.tool(annotations=_READONLY)
-async def listen_for_response(duration: int = 10) -> str:
+async def listen_for_response(duration: int = 10, until_quiet: bool = True) -> str:
     """Listen to the microphone for a period and transcribe the audio.
 
     Use this to capture Alexa's response.
@@ -230,8 +236,12 @@ async def listen_for_response(duration: int = 10) -> str:
     listen_for_response(duration=10)
     """
     try:
-        logger.info(f"Listening for {duration} seconds...")
-        audio_data = await record_audio(duration=float(duration))
+        if until_quiet:
+            logger.info(f"Listening until quiet (at most {duration} s)...")
+            audio_data, _det = await record_until_quiet(float(duration))
+        else:
+            logger.info(f"Listening for {duration} seconds...")
+            audio_data = await record_audio(duration=float(duration))
         logger.info("Transcribing audio...")
         text = transcribe_audio(audio_data)
         return text if text else "[No speech detected]"
@@ -240,8 +250,8 @@ async def listen_for_response(duration: int = 10) -> str:
         return f"❌ Error listening: {e!s}"
 
 
-@app.tool(annotations=_READONLY)
-async def interact(command: str, wait_for_response: bool = True, timeout: int = 10) -> str:
+@app.tool(annotations=_ACTS)
+async def interact(command: str, wait_for_response: bool = True, timeout: int = 10, voice: str | None = None) -> str:
     r"""Run the full acoustic interaction loop.
 
     1. Prepend \"Alexa\" wake word if missing.
@@ -273,7 +283,7 @@ async def interact(command: str, wait_for_response: bool = True, timeout: int = 
         ask_archive = str(session_dir / "ask.mp3")
 
     try:
-        await speak_text(full_command, archive_mp3_path=ask_archive)
+        await speak_text(full_command, voice=voice, archive_mp3_path=ask_archive)
     except Exception as e:
         logger.error(f"Error speaking command: {e}")
         return f"❌ Error speaking command: **{e}**"
@@ -296,9 +306,14 @@ async def interact(command: str, wait_for_response: bool = True, timeout: int = 
 
     await asyncio.sleep(0.5)
 
+    heard: str | None = None
     try:
-        logger.info(f"Listening for {timeout} seconds...")
-        audio_data = await record_audio(duration=float(timeout))
+        logger.info(f"Listening until quiet (at most {timeout} s)...")
+        audio_data, det = await record_until_quiet(float(timeout))
+        heard = (
+            f"{det.speech_s:.1f} s of speech, ended on {det.ended or 'the timeout'}"
+            f" ({alexa_locale()}, voice {tts_voice(voice)})"
+        )
         if session_dir is not None:
             save_listen_wav(session_dir, audio_data)
         logger.info("Transcribing audio...")
@@ -321,6 +336,7 @@ async def interact(command: str, wait_for_response: bool = True, timeout: int = 
                 "success": success,
                 "wait_for_response": True,
                 "timeout_s": timeout,
+                "heard": heard,
                 "files": {
                     "ask": "ask.mp3" if ask_archive else None,
                     "listen": "listen.wav",
@@ -328,7 +344,7 @@ async def interact(command: str, wait_for_response: bool = True, timeout: int = 
             },
         )
 
-    return _alexa_report(full_command, transcription, success=success, session_id=session_id)
+    return _alexa_report(full_command, transcription, success=success, session_id=session_id, heard=heard)
 
 
 @app.tool(annotations=_READONLY)
@@ -425,7 +441,7 @@ async def agentic_alexa_query(query: str, ctx: Context) -> str:
     return await interact(refined_command)
 
 
-@app.tool(annotations={"destroy": True})
+@app.tool(annotations={"readOnlyHint": False, "destructiveHint": True})
 async def alexa_mcp_shutdown(confirm: bool = False) -> str:
     """Shut down the Alexa MCP server gracefully.
 

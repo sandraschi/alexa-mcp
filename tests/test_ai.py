@@ -11,7 +11,7 @@ async def test_api_status() -> None:
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         from base64 import b64encode
 
-        auth_header = b64encode(b"sandra:vienna2026").decode("ascii")
+        auth_header = b64encode(b"joe.mocky:mock-pass-1").decode("ascii")
 
         response = await ac.get("/api/status", headers={"Authorization": f"Basic {auth_header}"})
 
@@ -26,7 +26,7 @@ async def test_api_logs() -> None:
     """Verify interaction logs retrieval."""
     from base64 import b64encode
 
-    auth_header = b64encode(b"sandra:vienna2026").decode("ascii")
+    auth_header = b64encode(b"joe.mocky:mock-pass-1").decode("ascii")
 
     transport = ASGITransport(app=web_app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:

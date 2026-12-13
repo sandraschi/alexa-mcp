@@ -22,6 +22,7 @@ from .playback_device import resolve_output_device_id
 from .playback_meter import play_with_meter
 from .playback_settings import get_playback_settings
 from .speak_policy import assert_speak_policy_allows
+from .voice_locale import tts_voice
 
 logger = logging.getLogger("alexa-mcp.tts")
 
@@ -112,7 +113,7 @@ def play_mp3_file(path: str) -> None:
 
 async def speak_text(
     text: str,
-    voice: str = "en-US-AriaNeural",
+    voice: str | None = None,
     output_file: str = "tts_output.wav",
     archive_mp3_path: str | Path | None = None,
 ) -> None:
@@ -127,6 +128,7 @@ async def speak_text(
 
     """
     _ = output_file
+    voice = tts_voice(voice)
     assert_speak_policy_allows(text)
     _ensure_edge_tls_can_load_certs()
     communicate = edge_tts.Communicate(text, voice)
