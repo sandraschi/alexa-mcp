@@ -33,6 +33,7 @@ build-backend = "hatchling.build"
 
 [project.scripts]
 alexa-mcp = "alexa_mcp.server:main"
+alexa-mcp-addon = "alexa_mcp.addon:main"
 
 [tool.ruff]
 line-length = 120

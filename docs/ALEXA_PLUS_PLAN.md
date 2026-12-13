@@ -59,7 +59,7 @@ There are now two directions, and they need different things.
 
 ### Phase 3: Alexa+ add-on ("ask the fleet")
 
-1. A separate, small add-on surface: `alexa-mcp --addon` serving a curated, read-mostly tool set over Streamable
+1. A separate, small add-on surface: `alexa-mcp-addon` (port 10929, registered in mcd WEBAPP_PORTS) serving a curated, read-mostly tool set over Streamable
    HTTP at `/mcp`, for example fleet status, what a craft app is doing, and starting a GameCraft demo. No shell,
    no file writes, no purchases. An allow-list, not the full server.
 2. OAuth 2.1 in front of it with FastMCP's auth support: a single-user authorization server (or an OAuth proxy to
@@ -86,3 +86,21 @@ takes. Phases 1 and 2 need nothing from Amazon.
   listening stops when Alexa goes quiet (`EndOfSpeech`, tested on synthetic audio), and `interact` reports how
   much speech it heard and how listening ended; spec tool annotations (speaking to Alexa is marked as acting in
   the world). Not yet tried against the real Echo.
+- 2026-12-13: phase 3 built up to the Amazon side. `alexa-mcp-addon` (src/alexa_mcp/addon.py): FastMCP over
+  Streamable HTTP with its own OAuth 2.1 server (FastMCP's provider): one pre-registered client from
+  `ALEXA_ADDON_CLIENT_ID` / `_SECRET` / `_REDIRECT_URIS`, registration endpoint off, PKCE S256, owner password page
+  before any code is issued (five wrong tries end the request), tokens saved to `addon_tokens.json` so a restart
+  keeps Alexa linked, and a middleware that strips `WWW-Authenticate` from 401s. Tools: `fleet_status` (health URLs
+  from `ALEXA_ADDON_HEALTH`, 0.4 s timeout each) and `recent_alexa_sessions`. Tested end to end with a test client
+  (metadata, bare 401, password page, code, token, tools/list, tools/call, restart) and smoke-tested live under
+  uvicorn. Amazon's own rules leave open which client authentication its account linking uses at the token
+  endpoint; `ALEXA_ADDON_CLIENT_AUTH` switches between `client_secret_post` (default) and `client_secret_basic`.
+
+### Still to do, needs Sandra
+
+1. Sign up for Alexa+ for Builders (Preview) with the Amazon developer account and check that an add-on can be
+   offered in Austria (`storeListing.distributionCountries` "AT", locale de-AT).
+2. Choose the tools Alexa may call (today: fleet health and recent Alexa sessions).
+3. Set the `ALEXA_ADDON_*` settings, start `alexa-mcp-addon` and put Tailscale Funnel in front of port 10929.
+4. `alexa-ai configure` (Login with Amazon in the browser), then `alexa-ai new mcp` and `alexa-ai deploy`;
+   addon.json needs a privacy policy URL, a terms of use URL, light icons in six sizes and one 600x900 image.

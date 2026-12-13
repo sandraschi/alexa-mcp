@@ -36,7 +36,9 @@ voice that speaks to Alexa and the language whisper listens for. `ALEXA_TTS_VOIC
 `ALEXA_WHISPER_MODEL` and `ALEXA_AUDIO_DEVICE` fine-tune one side each. Listening stops once Alexa has gone quiet.
 
 The web dashboard has no built-in password: set `ALEXA_WEB_USER` and `ALEXA_WEB_PASS`, otherwise its API answers 503.
-All settings are listed in `.env.example`; the Alexa+ add-on plan is in `docs/ALEXA_PLUS_PLAN.md`.
+All settings are listed in `.env.example`. `alexa-mcp-addon` is the other direction: a small MCP server that
+Alexa+ itself can call (fleet health, recent Alexa sessions), with its own OAuth; setup and status are in
+`docs/ALEXA_PLUS_PLAN.md`.
 
 ##  Operational Overview
 The server acts as a localized proxy. It synthesizes natural language into neural speech for Alexa to hear and uses local inference to transcribe Alexa's ambient audio response back into high-fidelity text.
