@@ -59,6 +59,8 @@ The server acts as a localized proxy. It synthesizes natural language into neura
 | **Web app → Help** | Acoustic basics, Alexa+ / Austria testing, **Security & access**, automatic **TTS shopping guard** summary. |
 | **MCP `docs_help` tool** | Condensed technical protocol + ecosystem notes for clients. |
 | **MCP Central** | Fleet mirror: in a clone of `mcp-central-docs`, see `projects/alexa-mcp/README.md` and `CHANGELOG.md`. |
+| **[Alexa+ facts](docs/ALEXA_PLUS_ECOSYSTEM.md)** | What Alexa+ can do, availability, the three ways to connect the fleet, sources. |
+| **[Skill and fleet tools plan](docs/plans/2026-12-16-alexa-skill-and-fleet-tools.md)** | Step-by-step plan for the private skill and the add-on extension (not implemented yet). |
 | **[docs/VOICE_COMMAND_BUS.md](docs/VOICE_COMMAND_BUS.md)** | Spoken commands via speech-mcp → fleet-agent (not wake-word host). |
 
 ##  Installation & Orchestration
@@ -99,7 +101,11 @@ Amazon’s generative refresh of the assistant is branded **Alexa+** (often desc
 
 - **United States**: Broader availability with Prime bundling and subscription tiers described in Amazon and trade press; see [About Amazon: Alexa+ in the US](https://www.aboutamazon.com/news/devices/alexa-plus-available-free-prime-members-us) and [TechCrunch](https://techcrunch.com/2026/02/04/alexa-amazons-ai-assistant-is-now-available-to-everyone-in-the-u-s).
 - **United Kingdom**: European launch with **Early Access** from **19 March 2026** (first market in that wave called out in Amazon’s own post). See [About Amazon: international launch](https://www.aboutamazon.com/news/devices/alexa-plus-international-launch) and [MacRumors](https://www.macrumors.com/2026/03/19/amazons-alexa-launches-uk-free-early-access/).
-- **Other markets** named in the same **About Amazon** international coverage include **Canada**, **Mexico**, and **Italy** alongside the US and UK. **Austria** is *not* listed in those public announcements; treat regional availability as **subject to Amazon’s country pages and device eligibility**, not to this repository.
+- **Germany and Austria**: Early Access since **7 May 2026**, free while it lasts; afterwards included with Prime or 22.99 EUR a month. **Japan** followed on 29 October 2026. Also available in **Canada**, **Mexico**, **India**, **Italy**, **Spain**, **France**, **Brazil** and **Australia**. See [About Amazon: international launch](https://www.aboutamazon.com/news/devices/alexa-plus-international-launch).
+
+**New in 2026, checked 2026-12-16.** Alexa+ also runs in the browser at Alexa.com (Early Access participants in Germany; Austria unconfirmed), where documents, mails and images can be uploaded. Amazon opened **Alexa+ for Builders**, which can connect MCP servers as add-ons, but so far only to select partners. Details, sources and open questions: [Alexa+ facts](docs/ALEXA_PLUS_ECOSYSTEM.md).
+
+**Connecting the fleet.** There are three routes: this acoustic bridge (fleet to Alexa), the `alexa-mcp-addon` MCP server (built, waiting for Amazon's access) and a private custom skill (planned, not implemented). See the [implementation plan](docs/plans/2026-12-16-alexa-skill-and-fleet-tools.md).
 
 **Features (stated and observed).**
 
@@ -114,7 +120,7 @@ Amazon’s generative refresh of the assistant is branded **Alexa+** (often desc
 
 **Why this matters for the acoustic bridge**: A physical Alexa may still be on **classic** or **Alexa+** behavior depending on **account, device, and country**. The bridge’s job remains **clear TTS and faithful STT**; richer dialogic behavior lives on **Amazon’s side** when your region and device are eligible.
 
-**Project intent (Austria, testing).** The goal for this work is to use the acoustic bridge in **longer, agentic and more dialogic** loops with Alexa as Alexa+ matures: multi-step commands, back-and-forth, and model-assisted planning **spoken to the device** rather than one-shot phrases. In **Austria**, Alexa+ is not yet in the public rollout lists above, so **end-to-end validation of that vision is not possible here for now**—development stays compatibility-first (clear voice out, reliable transcription in) until the service is available locally or can be tested in a supported region.
+**Project intent (Austria, testing).** The goal for this work is to use the acoustic bridge in **longer, agentic and more dialogic** loops with Alexa as Alexa+ matures: multi-step commands, back-and-forth, and model-assisted planning **spoken to the device** rather than one-shot phrases. Alexa+ now runs on our Echo in **Austria**, so this can be tested end to end. That test is **still open**: the language setting and stop-on-silence from 13 December 2026 have not been tried against the real Echo yet.
 
 **Security, voice shopping, and prompt injection.** A chain that goes **(LLM or other agent) → TTS → Alexa** inherits real-world risk: Alexa can place **Amazon orders** and run other high-impact “do things” skills if your account, Echo, and Shopping settings allow it. A **prompt-injected** or model-hallucinated “command” could theoretically be read aloud and acted on (the tired example: a surprise bulk order of nail files). This project does not implement purchase safeguards. Mitigations are on you and Amazon’s controls: e.g. **turn off or tightly restrict voice purchasing**, use **PINs / confirmation** for orders, cap **1-Click** and default payment exposure, and **never** pipe untrusted or unreviewed model output straight into `speak` when shopping is possible. Treat voice-mediated commerce like production automation: allow lists, human confirmation, or a dedicated low-privilege account.
 

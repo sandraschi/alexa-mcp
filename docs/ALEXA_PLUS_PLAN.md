@@ -3,6 +3,11 @@
 Written 2026-12-13 by Claude Code (Claude Opus 5.5, claude.ai desktop remote session) after Sandra asked
 whether Alexa+ now has an API or MCP, and asked for a plan to polish this repo.
 
+> **Update 2026-12-16:** Alexa+ is available in Austria as Early Access since 2026-05-07. Alexa+ for Builders is
+> limited to select partners, and no public sign-up form was found, so step 1 of "Still to do" means asking Amazon.
+> Current facts: [ALEXA_PLUS_ECOSYSTEM.md](ALEXA_PLUS_ECOSYSTEM.md). Next work, including a private custom skill that
+> does not need this access: [plans/2026-12-16-alexa-skill-and-fleet-tools.md](plans/2026-12-16-alexa-skill-and-fleet-tools.md).
+
 ## Where things stand
 
 There are now two directions, and they need different things.

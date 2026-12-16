@@ -4,6 +4,11 @@ All notable changes to **alexa-mcp** are documented here. The format is loosely 
 
 ## [Unreleased]
 
+### Documentation
+
+- **Alexa+ facts** (`docs/ALEXA_PLUS_ECOSYSTEM.md`, 2026-12-16): availability in Austria, new features, Alexa+ for Builders rules and access, the three ways to connect the fleet, with sources and open questions. Corrects the README's statement that Alexa+ is not available in Austria.
+- **Implementation plan** for a private Alexa skill and shared fleet tools (`docs/plans/2026-12-16-alexa-skill-and-fleet-tools.md`). Plan only, nothing implemented.
+
 ### Added
 
 - **Alexa's language**: `ALEXA_LOCALE` (e.g. `de-AT` for a German Alexa+) picks the edge-tts voice and the whisper language together; `ALEXA_TTS_VOICE`, `ALEXA_STT_LANGUAGE`, `ALEXA_WHISPER_MODEL`, `ALEXA_AUDIO_DEVICE` override single parts. `speak_command` and `interact` take an optional `voice`.
