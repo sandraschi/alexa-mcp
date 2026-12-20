@@ -65,3 +65,6 @@ mcpb/src/
 # local scratch output (assess runs, ad-hoc pytest dumps)
 test_output.txt
 .assess-fix-timestamp
+
+# Local symlink to mcp-central-docs (absolute path; dangling in any clone, BUG-100)
+scripts/backup-repo.ps1
