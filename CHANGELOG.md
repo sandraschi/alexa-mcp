@@ -22,6 +22,7 @@ All notable changes to **alexa-mcp** are documented here. The format is loosely 
 
 ### Fixed
 
+- **`agentic_alexa_query` works with sampling clients**: it always failed under FastMCP 3 because the prompt was sent as a dict (fleet BUG-118). If the client's LLM returns nothing, the original query is spoken.
 - MCP tool annotations use the spec keys (`readOnlyHint`, `destructiveHint`, `openWorldHint`); speaking to Alexa is marked as acting in the world.
 - `.env.example` lists only settings the code reads (port is `MCP_PORT`); `test_output.txt` and `.assess-fix-timestamp` are no longer tracked; duplicate ruff ignore entries removed.
 

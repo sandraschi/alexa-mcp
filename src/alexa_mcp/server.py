@@ -447,11 +447,12 @@ async def agentic_alexa_query(query: str, ctx: Context) -> str:
     # Use FastMCP 3.2 Host Sampling
     logger.info(f"Sampling host for query refinement: {query}")
     response = await ctx.sample(
-        messages=[{"role": "user", "content": prompt}],
+        messages=prompt,
         max_tokens=100,
     )
 
-    refined_command = response.text.strip().strip("\"'").replace("Alexa, ", "")
+    # An empty reply must not make the speaker say just "Alexa,"
+    refined_command = (response.text or "").strip().strip("\"'").replace("Alexa, ", "") or query
     logger.info(f"Refined command: {refined_command}")
 
     return await interact(refined_command)
